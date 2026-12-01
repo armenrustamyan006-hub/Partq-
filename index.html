@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Պարտքի ցուցակ</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#1b1d21;--mu:#6b7280;--ac:#2563eb;--act:#fff;--dg:#dc2626;--bd:#e5e7eb;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111317;--card:#1c1f26;--tx:#f1f2f4;--mu:#9aa1ad;--ac:#4f8cff;--act:#fff;--dg:#f87171;--bd:#2b2f38}}
+:root[data-theme="dark"]{--bg:#111317;--card:#1c1f26;--tx:#f1f2f4;--mu:#9aa1ad;--ac:#4f8cff;--act:#fff;--dg:#f87171;--bd:#2b2f38}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{max-width:520px;margin:0 auto;padding:16px 16px 96px}
+h1{font-size:22px;margin:8px 0 12px}
+.total{background:var(--ac);color:var(--act);border-radius:16px;padding:16px;margin-bottom:14px}
+.total small{opacity:.85;display:block;margin-bottom:4px}
+.total b{font-size:28px}
+.row{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer}
+.row .n{font-weight:600;font-size:17px}
+.row .s{font-weight:700;color:var(--dg)}
+.row.item{cursor:default}
+.row .m{color:var(--mu);font-size:13px;margin-top:2px}
+.empty{color:var(--mu);text-align:center;padding:28px 0}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+.bar>div{max-width:520px;margin:0 auto}
+button{font:inherit;border:0;border-radius:12px;padding:14px;cursor:pointer}
+.btn{width:100%;background:var(--ac);color:var(--act);font-weight:600;font-size:16px}
+.btn2{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+.top{display:flex;align-items:center;gap:10px;margin:8px 0 12px}
+.top h1{margin:0;flex:1}
+.back{padding:10px 14px;background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+.plus{width:44px;height:44px;padding:0;font-size:26px;line-height:1;background:var(--ac);color:var(--act)}
+.x{background:none;color:var(--dg);padding:6px 10px;font-size:18px}
+input{width:100%;box-sizing:border-box;font:inherit;padding:13px;margin:6px 0 12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+label{font-size:14px;color:var(--mu)}
+.two{display:flex;gap:10px}
+.two>div{flex:1}
+.mt{margin-top:18px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+var KEY="debt_list_v1",data={people:[]},view={n:"home"};
+try{var r=localStorage.getItem(KEY);if(r){var p=JSON.parse(r);if(p&&p.people)data=p}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fmt(n){return (Math.round(n*100)/100).toLocaleString("hy-AM",{maximumFractionDigits:2})+" ֏"}
+function sum(p){return p.items.reduce(function(a,i){return a+i.price*i.qty},0)}
+function person(id){return data.people.filter(function(p){return p.id===id})[0]}
+function go(n,id){view={n:n,id:id};render();window.scrollTo(0,0)}
+var armDel=null;
+function render(){
+ var a=document.getElementById("app"),h="";
+ if(view.n==="home"){
+  var t=data.people.reduce(function(s,p){return s+sum(p)},0);
+  h+='<h1>Պարտքի ցուցակ</h1><div class="total"><small>Ընդհանուր պարտք</small><b>'+fmt(t)+'</b></div>';
+  if(!data.people.length)h+='<div class="empty">Ցուցակը դատարկ է։ Ավելացրու առաջին անունը։</div>';
+  data.people.forEach(function(p){h+='<div class="row" onclick="go(\'person\',\''+p.id+'\')"><span class="n">'+esc(p.name)+'</span><span class="s">'+fmt(sum(p))+'</span></div>'});
+  h+='<div class="bar"><div><button class="btn" onclick="go(\'addName\')">Ավելացնել անուն</button></div></div>';
+ }else if(view.n==="addName"){
+  h+='<div class="top"><button class="back" onclick="go(\'home\')">←</button><h1>Նոր անուն</h1></div><label>Անուն</label><input id="nm" placeholder="Գրիր անունը" autofocus><button class="btn" onclick="addName()">Պահպանել</button>';
+ }else if(view.n==="person"){
+  var p=person(view.id);if(!p){go("home");return}
+  h+='<div class="top"><button class="back" onclick="go(\'home\')">←</button><h1>'+esc(p.name)+'</h1><button class="plus" onclick="go(\'addItem\',\''+p.id+'\')">+</button></div>';
+  h+='<div class="total"><small>'+esc(p.name)+'-ի ընդհանուր պարտքը</small><b>'+fmt(sum(p))+'</b></div>';
+  if(!p.items.length)h+='<div class="empty">Դեռ ապրանք չկա։ Սեղմիր «+»։</div>';
+  p.items.forEach(function(i){h+='<div class="row item"><div><div class="n">'+esc(i.name)+'</div><div class="m">'+fmt(i.price)+' × '+i.qty+'</div></div><div style="display:flex;align-items:center"><span class="s">'+fmt(i.price*i.qty)+'</span><button class="x" onclick="delItem(\''+p.id+'\',\''+i.id+'\')">✕</button></div></div>'});
+  h+='<button class="btn btn2 mt" onclick="delPerson(\''+p.id+'\')">'+(armDel===p.id?'Սեղմիր նորից՝ հաստատելու համար':'Ջնջել մարդուն')+'</button>';
+ }else if(view.n==="addItem"){
+  h+='<div class="top"><button class="back" onclick="go(\'person\',\''+view.id+'\')">←</button><h1>Նոր ապրանք</h1></div><label>Ապրանք</label><input id="it" placeholder="Օրինակ՝ հաց"><div class="two"><div><label>Գին (֏)</label><input id="pr" type="number" inputmode="decimal" min="0" placeholder="0"></div><div><label>Քանակ</label><input id="qt" type="number" inputmode="decimal" min="0" value="1"></div></div><button class="btn" onclick="addItem()">Պահպանել</button>';
+ }
+ a.innerHTML=h;
+ var f=document.getElementById("nm")||document.getElementById("it");if(f)setTimeout(function(){f.focus()},50);
+}
+function addName(){var v=document.getElementById("nm").value.trim();if(!v){document.getElementById("nm").focus();return}
+ data.people.push({id:uid(),name:v,items:[]});save();go("home")}
+function addItem(){var n=document.getElementById("it").value.trim(),pr=parseFloat(document.getElementById("pr").value),q=parseFloat(document.getElementById("qt").value);
+ if(!n){document.getElementById("it").focus();return}
+ if(isNaN(pr)||pr<0){document.getElementById("pr").focus();return}
+ if(isNaN(q)||q<=0){document.getElementById("qt").focus();return}
+ person(view.id).items.push({id:uid(),name:n,price:pr,qty:q});save();go("home")}
+function delItem(pid,iid){var p=person(pid);p.items=p.items.filter(function(i){return i.id!==iid});save();render()}
+function delPerson(pid){if(armDel!==pid){armDel=pid;render();return}
+ data.people=data.people.filter(function(p){return p.id!==pid});armDel=null;save();go("home")}
+render();
+</script>
+</body>
+</html>
